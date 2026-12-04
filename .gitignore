@@ -1,0 +1,4 @@
+/target
+failwire.config.json
+data/
+.env

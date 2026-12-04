@@ -1,0 +1,44 @@
+{
+  "host": "127.0.0.1",
+  "port": 4141,
+  "providers": [
+    {
+      "name": "ollama-local",
+      "tier": "cheap",
+      "base_url": "http://127.0.0.1:11434/v1",
+      "model": "qwen3.6:latest",
+      "models": ["qwen3.6:latest", "llama3.2"]
+    },
+    {
+      "name": "deepseek",
+      "tier": "cheap",
+      "base_url": "https://api.deepseek.com/v1",
+      "model": "deepseek-chat",
+      "models": ["deepseek-chat", "deepseek-reasoner"],
+      "key_env": "DEEPSEEK_API_KEY",
+      "price_per_mtok": { "input": 0.27, "output": 1.10 }
+    },
+    {
+      "name": "openrouter",
+      "tier": "cheap",
+      "base_url": "https://openrouter.ai/api/v1",
+      "model": "deepseek/deepseek-chat",
+      "key_env": "OPENROUTER_API_KEY"
+    },
+    {
+      "name": "anthropic",
+      "tier": "smart",
+      "base_url": "https://api.anthropic.com/v1",
+      "model": "claude-sonnet-5-5",
+      "models": ["claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5"],
+      "key_env": "ANTHROPIC_API_KEY"
+    },
+    {
+      "name": "openai",
+      "tier": "smart",
+      "base_url": "https://api.openai.com/v1",
+      "model": "gpt-5",
+      "key_env": "OPENAI_API_KEY"
+    }
+  ]
+}
