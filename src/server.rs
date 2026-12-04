@@ -305,14 +305,14 @@ fn stream_response(
 ) -> Response {
     let tail = Arc::new(Mutex::new(String::new()));
     let usage = state.usage.clone();
-    let provider = provider.clone();
+    let stream_provider = provider.clone();
     let model = model.to_string();
     // Box::pin: StreamExt::next needs an Unpin stream.
     let inner = Box::pin(resp.bytes_stream());
     let stream = futures_util::stream::unfold(inner, move |mut inner| {
         let tail = tail.clone();
         let usage = usage.clone();
-        let provider = provider.clone();
+        let provider = stream_provider.clone();
         let model = model.clone();
         async move {
             match inner.next().await {
