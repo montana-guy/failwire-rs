@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>failwire-rs</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fafaf9; --fg:#1c1917; --mute:#78716c; --line:#e7e5e4; --ok:#15803d; --warn:#b45309; --bad:#b91c1c; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1c1917; --fg:#f5f5f4; --mute:#a8a29e; --line:#44403c; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171; } }
+  body { margin:0; font:14px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width:960px; margin:0 auto; padding:32px 20px; }
+  h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:15px; margin:32px 0 8px; }
+  p.sub { color:var(--mute); margin:0 0 24px; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; }
+  .tile { border:1px solid var(--line); border-radius:8px; padding:12px 14px; }
+  .tile b { display:block; font-size:22px; font-variant-numeric:tabular-nums; }
+  .tile span { color:var(--mute); font-size:12px; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--mute); font-weight:500; font-size:12px; }
+  td.num, th.num { text-align:right; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
+  .ok{background:var(--ok)} .cool{background:var(--warn)} .off{background:var(--mute)}
+  .err { color:var(--bad); font-size:12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>failwire-rs</h1>
+  <p class="sub">One endpoint: <code id="ep"></code>. Updates every 3 seconds.</p>
+  <div class="tiles" id="tiles"></div>
+  <h2>Providers (tried in this order)</h2>
+  <table><thead><tr><th>Provider</th><th>Tier</th><th>Model</th><th>State</th>
+    <th class="num">Requests</th><th class="num">Failures</th><th class="num">Tokens</th><th class="num">Cost</th></tr></thead>
+    <tbody id="providers"></tbody></table>
+  <h2>Recent requests</h2>
+  <table><thead><tr><th>Time</th><th>Provider</th><th>Model</th><th>Result</th>
+    <th class="num">ms</th><th class="num">Tokens</th></tr></thead>
+    <tbody id="recent"></tbody></table>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+$('ep').textContent = location.origin + '/v1';
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const n = (x) => (x || 0).toLocaleString();
+const usd = (x) => '$' + (x || 0).toFixed(4);
+
+async function refresh() {
+  let d;
+  try { d = await (await fetch('/api/status')).json(); } catch { return; }
+  const u = d.usage.providers || {};
+  const tot = Object.values(u).reduce((a, s) => ({
+    req: a.req + s.requests, fail: a.fail + s.failures,
+    tok: a.tok + s.prompt_tokens + s.completion_tokens, cost: a.cost + s.cost_usd,
+  }), { req: 0, fail: 0, tok: 0, cost: 0 });
+  const ready = d.providers.filter((p) => !p.disabled && p.healthy).length;
+  $('tiles').innerHTML = [
+    [ready + ' / ' + d.providers.length, 'providers ready'],
+    [n(tot.req), 'requests'], [n(tot.fail), 'failovers'],
+    [n(tot.tok), 'tokens'], [usd(tot.cost), 'estimated cost'],
+  ].map(([v, l]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join('');
+
+  $('providers').innerHTML = d.providers.map((p) => {
+    const s = u[p.name] || {};
+    const state = p.disabled ? '<span class="dot off"></span>off (no key)'
+      : p.healthy ? '<span class="dot ok"></span>ready'
+      : `<span class="dot cool"></span>cooling ${p.cooldown_sec}s`;
+    const err = p.last_error ? `<div class="err">${esc(p.last_error)}</div>` : '';
+    return `<tr><td>${esc(p.name)}${err}</td><td>${esc(p.tier)}</td><td>${esc(p.model)}</td><td>${state}</td>
+      <td class="num">${n(s.requests)}</td><td class="num">${n(s.failures)}</td>
+      <td class="num">${n((s.prompt_tokens||0)+(s.completion_tokens||0))}</td><td class="num">${usd(s.cost_usd)}</td></tr>`;
+  }).join('');
+
+  $('recent').innerHTML = (d.usage.recent || []).map((r) =>
+    `<tr><td>${esc(new Date(r.at_ms).toLocaleTimeString())}</td><td>${esc(r.provider)}</td><td>${esc(r.model)}</td>
+     <td>${r.ok ? 'ok' : '<span class="err">failed, moved on</span>'}</td>
+     <td class="num">${n(r.ms)}</td><td class="num">${n(r.prompt_tokens + r.completion_tokens)}</td></tr>`
+  ).join('') || '<tr><td colspan="6" style="color:var(--mute)">No requests yet.</td></tr>';
+}
+refresh(); setInterval(refresh, 3000);
+</script>
+</body>
+</html>
