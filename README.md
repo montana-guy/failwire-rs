@@ -2,6 +2,8 @@ Rust rewrite of my Python gateway. Same job. Way less memory. One binary. No run
 
 # failwire-rs
 
+[![CI](https://github.com/montana-guy/failwire-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/montana-guy/failwire-rs/actions)
+
 One local AI endpoint, many providers. If one is rate-limited, out of credit, or down,
 failwire-rs moves your request to the next one automatically. A live dashboard shows what
 answered, what failed, tokens used, and estimated cost.
