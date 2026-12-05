@@ -87,7 +87,7 @@ impl Pool {
             states.iter().filter(|s| matches(s, requested)).collect();
         let healthy: Vec<Provider> = found
             .iter()
-            .filter(|s| s.cooldown_until.map_or(true, |until| until <= now))
+            .filter(|s| s.cooldown_until.is_none_or(|until| until <= now))
             .map(|s| s.provider.clone())
             .collect();
         if !healthy.is_empty() {
@@ -142,7 +142,7 @@ impl Pool {
             .iter()
             .map(|s| {
                 let healthy =
-                    !s.provider.disabled && s.cooldown_until.map_or(true, |until| until <= now);
+                    !s.provider.disabled && s.cooldown_until.is_none_or(|until| until <= now);
                 let cooldown_sec = match s.cooldown_until {
                     Some(until) if until > now => {
                         until.duration_since(now).as_secs_f64().ceil() as u64
